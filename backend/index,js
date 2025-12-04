@@ -1,0 +1,34 @@
+import express from "express";
+import cors from "cors";
+import fs from "fs";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const rawData = JSON.parse(fs.readFileSync("./data.json", "utf-8"));
+
+function buildTree(data) {
+  const map = {};
+  const roots = [];
+
+  data.forEach(node => (map[node.name] = { ...node, children: [] }));
+
+  data.forEach(node => {
+    if (node.parent) {
+      map[node.parent].children.push(map[node.name]);
+    } else {
+      roots.push(map[node.name]);
+    }
+  });
+
+  return roots[0]; // root A
+}
+
+const treeData = buildTree(rawData.data);
+
+app.get("/api/graph", (req, res) => {
+  res.json(treeData);
+});
+
+app.listen(5000, () => console.log("Server running on port 5000"));
